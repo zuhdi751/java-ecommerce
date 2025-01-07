@@ -12,7 +12,7 @@ clean-install-mvnw:
 	@echo "mulai"
 	./mvnw clean install
 	@echo "ok"
-run-sb:
+run-sb-mvnw:
 	@echo "mulai"
 	./mvnw spring-boot:run
 	@echo "ok"
