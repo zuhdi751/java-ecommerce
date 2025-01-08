@@ -1,5 +1,6 @@
 package com.fastcampus.zdecom.config.middleware;
 
+import com.fastcampus.zdecom.common.errors.BadRequestException;
 import com.fastcampus.zdecom.common.errors.ResourceNotFoundException;
 import com.fastcampus.zdecom.common.errors.RoleNotFoundException;
 import com.fastcampus.zdecom.common.errors.UserNotFoundException;
@@ -27,6 +28,16 @@ public class GenericExceptionHandler {
     public @ResponseBody ErrorResponse handleResourceNotFoundException(HttpServletRequest req, ResourceNotFoundException ex) {
         return ErrorResponse.builder()
                 .code(HttpStatus.NOT_FOUND.value())
+                .message(ex.getMessage())
+                .timestamp(LocalDateTime.now())
+                .build();
+    }
+
+    @ExceptionHandler(BadRequestException.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public @ResponseBody ErrorResponse handleBadRequestException(HttpServletRequest req, BadRequestException ex) {
+        return ErrorResponse.builder()
+                .code(HttpStatus.BAD_REQUEST.value())
                 .message(ex.getMessage())
                 .timestamp(LocalDateTime.now())
                 .build();
