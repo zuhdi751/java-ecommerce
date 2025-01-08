@@ -40,10 +40,10 @@ public class Product {
     private BigDecimal weight;
 
     @CreationTimestamp
-    @Column(name = "updated_at", nullable = false)
+    @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt;
 
     @UpdateTimestamp
-    @Column(name = "updated_at", nullable = false)
+    @Column(name = "updated_at")
     private LocalDateTime updatedAt;
 }
