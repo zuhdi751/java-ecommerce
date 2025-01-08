@@ -26,7 +26,7 @@ public class ProductServiceImpl implements ProductService{
     @Override
     public ProductResponse findById(Long productId) {
         Product product = productRepository.findById(productId)
-                .orElseThrow(() -> new ResourceNotFoundException("Product not found with ifd: " + productId));
+                .orElseThrow(() -> new ResourceNotFoundException("Product not found with id: " + productId));
         List<CategoryResponse> productCategories = getProductCategories(productId);
 
         return ProductResponse.fromProductAndCategories(product, productCategories);
