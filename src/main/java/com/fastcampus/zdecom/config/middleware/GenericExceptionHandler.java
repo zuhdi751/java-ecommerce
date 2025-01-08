@@ -1,6 +1,8 @@
 package com.fastcampus.zdecom.config.middleware;
 
 import com.fastcampus.zdecom.common.errors.ResourceNotFoundException;
+import com.fastcampus.zdecom.common.errors.RoleNotFoundException;
+import com.fastcampus.zdecom.common.errors.UserNotFoundException;
 import com.fastcampus.zdecom.model.ErrorResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
@@ -16,7 +18,11 @@ import java.time.LocalDateTime;
 @Slf4j
 public class GenericExceptionHandler {
 
-    @ExceptionHandler(ResourceNotFoundException.class)
+    @ExceptionHandler({
+            ResourceNotFoundException.class,
+            UserNotFoundException.class,
+            RoleNotFoundException.class
+    })
     @ResponseStatus(HttpStatus.NOT_FOUND)
     public @ResponseBody ErrorResponse handleResourceNotFoundException(HttpServletRequest req, ResourceNotFoundException ex) {
         return ErrorResponse.builder()
