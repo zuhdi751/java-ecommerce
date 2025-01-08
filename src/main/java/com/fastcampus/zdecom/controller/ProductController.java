@@ -1,5 +1,6 @@
 package com.fastcampus.zdecom.controller;
 
+import com.fastcampus.zdecom.model.PaginatedProductResponse;
 import com.fastcampus.zdecom.model.ProductResponse;
 import com.fastcampus.zdecom.service.ProductService;
 import lombok.RequiredArgsConstructor;
@@ -53,6 +54,38 @@ public class ProductController {
         Page<ProductResponse> productResponses = productService.findAllPageable(pageable);
 
         return ResponseEntity.ok(productResponses);
+    }
+
+    @GetMapping("/pageable/better-response")
+    public ResponseEntity<PaginatedProductResponse> getAllProductsPageableBetterResponse(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(defaultValue = "product_id, asc") String[] sort
+    ) {
+        List<Sort.Order> orders = new ArrayList<>();
+        if (sort[0].contains(",")) {
+            for (String sortOrder: sort) {
+                // ?sort=product_id,asc&sort=price,desc
+                String[] _sort = sortOrder.split(",");
+                orders.add(new Sort.Order(getSortDirection(_sort[1]), _sort[0]));
+            }
+        } else {
+            orders.add(new Sort.Order(getSortDirection(sort[1]), sort[0]));
+        }
+
+        Pageable pageable = PageRequest.of(page, size, Sort.by(orders));
+
+        Page<ProductResponse> productResponsePage = productService.findAllPageable(pageable);
+
+        PaginatedProductResponse paginatedProductResponse = PaginatedProductResponse.builder()
+                .data(productResponsePage.getContent())
+                .pageNo(productResponsePage.getNumber())
+                .pageSize(productResponsePage.getSize())
+                .totalElement(productResponsePage.getTotalElements())
+                .totalPage(productResponsePage.getTotalPages())
+                .last(productResponsePage.isLast())
+                .build();
+        return ResponseEntity.ok(paginatedProductResponse);
     }
 
 
