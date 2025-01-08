@@ -10,6 +10,8 @@ import com.fastcampus.zdecom.repository.ProductCategoryRepository;
 import com.fastcampus.zdecom.repository.ProductRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -40,6 +42,15 @@ public class ProductServiceImpl implements ProductService{
                     return ProductResponse.fromProductAndCategories(product, productCategories);
                 })
                 .toList();
+    }
+
+    @Override
+    public Page<ProductResponse> findAllPageable(Pageable pageable) {
+        return productRepository.findAllPageable(pageable)
+                .map(product -> {
+                    List<CategoryResponse> productCategories = getProductCategories(product.getProductId());
+                    return ProductResponse.fromProductAndCategories(product, productCategories);
+                });
     }
 
 
