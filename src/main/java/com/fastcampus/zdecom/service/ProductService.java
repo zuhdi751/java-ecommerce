@@ -18,4 +18,8 @@ public interface ProductService {
     Page<ProductResponse> findByNamePageable(String name, Pageable pageable);
 
     ProductResponse create(ProductRequest request);
+
+    ProductResponse update(Long productId, ProductRequest request);
+
+    void delete(Long productId);
 }

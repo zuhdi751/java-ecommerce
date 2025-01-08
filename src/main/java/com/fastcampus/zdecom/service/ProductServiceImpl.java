@@ -16,6 +16,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Service
@@ -29,7 +30,7 @@ public class ProductServiceImpl implements ProductService{
 
     @Override
     public ProductResponse create(ProductRequest request) {
-        List<Category> categories = getCategoriesById(request.getCategoryId());
+        List<Category> categories = getCategoriesByIds(request.getCategoryId());
 
         Product product = Product.builder()
                 .name(request.getName())
@@ -61,6 +62,59 @@ public class ProductServiceImpl implements ProductService{
         ProductResponse productResponse = ProductResponse.fromProductAndCategories(createdProduct, categoryResponseList);
 
         return productResponse;
+    }
+
+    @Override
+    public ProductResponse update(Long productId, ProductRequest request) {
+        Product existingProduct = productRepository.findById(productId)
+                .orElseThrow(() -> new ResourceNotFoundException("Product not found with id: " + productId));
+
+        List<Category> categories = getCategoriesByIds(request.getCategoryId());
+
+        existingProduct.setProductId(productId);
+        existingProduct.setName(request.getName());
+        existingProduct.setDescription(request.getDescription());
+        existingProduct.setPrice(request.getPrice());
+        existingProduct.setStockQuantity(request.getStockQuantity());
+        existingProduct.setWeight(request.getWeight());
+        existingProduct.setUpdatedAt(LocalDateTime.now());
+        productRepository.save(existingProduct);
+
+        List<ProductCategory> existingProductCategories = productCategoryRepository.findCategoriesByProductId(productId);
+        productCategoryRepository.deleteAll(existingProductCategories);
+
+        List<ProductCategory> newProductCategories = categories.stream()
+                .map(category -> {
+                    ProductCategory productCategory = ProductCategory.builder().build();
+                    ProductCategory.ProductCategoryId productCategoryId = new ProductCategory.ProductCategoryId();
+                    productCategoryId.setCategoryId(category.getCategoryId());
+                    productCategoryId.setProductId(productId);
+                    productCategory.setId(productCategoryId);
+                    return productCategory;
+                }).toList();
+
+        productCategoryRepository.saveAll(newProductCategories);
+
+        List<CategoryResponse> categoryResponseList = categories.stream()
+                .map(category -> {
+                    return CategoryResponse.fromCategory(category);
+                })
+                .toList();
+
+        ProductResponse productResponse = ProductResponse.fromProductAndCategories(existingProduct, categoryResponseList);
+
+        return productResponse;
+    }
+
+    @Override
+    public void delete(Long productId) {
+        Product existingProduct = productRepository.findById(productId)
+                .orElseThrow(() -> new ResourceNotFoundException("Product not found with id: " + productId));
+
+        List<ProductCategory> productCategories = productCategoryRepository.findCategoriesByProductId(productId);
+
+        productCategoryRepository.deleteAll(productCategories);
+        productRepository.delete(existingProduct);
     }
 
     @Override
@@ -103,7 +157,7 @@ public class ProductServiceImpl implements ProductService{
                 });
     }
 
-    private List<Category> getCategoriesById(List<Long> categoryIds) {
+    private List<Category> getCategoriesByIds(List<Long> categoryIds) {
         return categoryIds.stream()
                 .map(categoryId -> categoryRepository.findById(categoryId)
                         .orElseThrow(() -> new ResourceNotFoundException("Category not found for id: " + categoryId))
