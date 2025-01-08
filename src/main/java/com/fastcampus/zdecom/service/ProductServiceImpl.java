@@ -1,9 +1,11 @@
 package com.fastcampus.zdecom.service;
 
 import com.fastcampus.zdecom.common.errors.ResourceNotFoundException;
+import com.fastcampus.zdecom.entity.Category;
 import com.fastcampus.zdecom.entity.Product;
 import com.fastcampus.zdecom.entity.ProductCategory;
 import com.fastcampus.zdecom.model.CategoryResponse;
+import com.fastcampus.zdecom.model.ProductRequest;
 import com.fastcampus.zdecom.model.ProductResponse;
 import com.fastcampus.zdecom.repository.CategoryRepository;
 import com.fastcampus.zdecom.repository.ProductCategoryRepository;
@@ -24,6 +26,42 @@ public class ProductServiceImpl implements ProductService{
     private final ProductRepository productRepository;
     private final ProductCategoryRepository productCategoryRepository;
     private final CategoryRepository categoryRepository;
+
+    @Override
+    public ProductResponse create(ProductRequest request) {
+        List<Category> categories = getCategoriesById(request.getCategoryId());
+
+        Product product = Product.builder()
+                .name(request.getName())
+                .description(request.getDescription())
+                .price(request.getPrice())
+                .stockQuantity(request.getStockQuantity())
+                .weight(request.getWeight())
+                .build();
+
+        Product createdProduct = productRepository.save(product);
+
+        List<ProductCategory> productCategories = categories.stream()
+                .map(category -> {
+                    ProductCategory productCategory = ProductCategory.builder().build();
+                    ProductCategory.ProductCategoryId productCategoryId = new ProductCategory.ProductCategoryId();
+                    productCategoryId.setCategoryId(category.getCategoryId());
+                    productCategoryId.setProductId(createdProduct.getProductId());
+                    productCategory.setId(productCategoryId);
+                    return productCategory;
+                }).toList();
+
+        productCategoryRepository.saveAll(productCategories);
+
+        List<CategoryResponse> categoryResponseList = categories.stream()
+                .map(category -> {
+                    return CategoryResponse.fromCategory(category);
+                }).toList();
+
+        ProductResponse productResponse = ProductResponse.fromProductAndCategories(createdProduct, categoryResponseList);
+
+        return productResponse;
+    }
 
     @Override
     public ProductResponse findById(Long productId) {
@@ -65,6 +103,13 @@ public class ProductServiceImpl implements ProductService{
                 });
     }
 
+    private List<Category> getCategoriesById(List<Long> categoryIds) {
+        return categoryIds.stream()
+                .map(categoryId -> categoryRepository.findById(categoryId)
+                        .orElseThrow(() -> new ResourceNotFoundException("Category not found for id: " + categoryId))
+                )
+                .toList();
+    }
 
     private List<CategoryResponse> getProductCategories(Long productId) {
         List<ProductCategory> productCategories = productCategoryRepository.findCategoriesByProductId(productId);

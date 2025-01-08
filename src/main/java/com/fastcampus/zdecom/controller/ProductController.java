@@ -1,6 +1,7 @@
 package com.fastcampus.zdecom.controller;
 
 import com.fastcampus.zdecom.model.PaginatedProductResponse;
+import com.fastcampus.zdecom.model.ProductRequest;
 import com.fastcampus.zdecom.model.ProductResponse;
 import com.fastcampus.zdecom.service.ProductService;
 import lombok.RequiredArgsConstructor;
@@ -20,6 +21,12 @@ import java.util.List;
 public class ProductController {
 
     private final ProductService productService;
+
+    @PostMapping
+    public ResponseEntity<ProductResponse> createProduct(@RequestBody ProductRequest request) {
+        ProductResponse productResponse = productService.create(request);
+        return ResponseEntity.ok(productResponse);
+    }
 
     @GetMapping("/{id}")
     public ResponseEntity<ProductResponse> getProductById(@PathVariable(name = "id") Long productId) {
@@ -88,7 +95,7 @@ public class ProductController {
         return ResponseEntity.ok(paginatedProductResponse);
     }
 
-    @GetMapping("/byname/paginated")
+    @GetMapping("/byname/pageable")
     public ResponseEntity<PaginatedProductResponse> getAllProductsByName(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size,

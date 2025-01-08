@@ -1,5 +1,6 @@
 package com.fastcampus.zdecom.service;
 
+import com.fastcampus.zdecom.model.ProductRequest;
 import com.fastcampus.zdecom.model.ProductResponse;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -15,4 +16,6 @@ public interface ProductService {
     Page<ProductResponse> findAllPageable(Pageable pageable);
 
     Page<ProductResponse> findByNamePageable(String name, Pageable pageable);
+
+    ProductResponse create(ProductRequest request);
 }
