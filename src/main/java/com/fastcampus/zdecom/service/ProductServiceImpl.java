@@ -53,6 +53,18 @@ public class ProductServiceImpl implements ProductService{
                 });
     }
 
+    @Override
+    public Page<ProductResponse> findByNamePageable(String name, Pageable pageable) {
+        name = "%" + name + "%";
+        name = name.toLowerCase();
+
+        return productRepository.findByNamePageable(name, pageable)
+                .map(product -> {
+                    List<CategoryResponse> productCategoryResponses = getProductCategories(product.getProductId());
+                    return ProductResponse.fromProductAndCategories(product, productCategoryResponses);
+                });
+    }
+
 
     private List<CategoryResponse> getProductCategories(Long productId) {
         List<ProductCategory> productCategories = productCategoryRepository.findCategoriesByProductId(productId);

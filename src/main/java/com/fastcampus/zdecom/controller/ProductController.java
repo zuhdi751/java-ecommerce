@@ -88,6 +88,44 @@ public class ProductController {
         return ResponseEntity.ok(paginatedProductResponse);
     }
 
+    @GetMapping("/byname/paginated")
+    public ResponseEntity<PaginatedProductResponse> getAllProductsByName(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(defaultValue = "product_id,asc") String[] sort,
+            @RequestParam(required = false) String name
+    ) {
+        List<Sort.Order> orders = new ArrayList<>();
+        if (sort[0].contains(",")) {
+            for (String sortOrder: sort) {
+                // ?sort=product_id,asc&sort=price,desc
+                String[] _sort = sortOrder.split(",");
+                orders.add(new Sort.Order(getSortDirection(_sort[1]), _sort[0]));
+            }
+        } else {
+            orders.add(new Sort.Order(getSortDirection(sort[1]), sort[0]));
+        }
+
+        Pageable pageable = PageRequest.of(page, size, Sort.by(orders));
+
+        Page<ProductResponse> productResponsePage;
+        if (name != null && !name.isEmpty()) {
+            productResponsePage = productService.findByNamePageable(name, pageable);
+        } else {
+            productResponsePage = productService.findAllPageable(pageable);
+        }
+
+        PaginatedProductResponse paginatedProductResponse = PaginatedProductResponse.builder()
+                .data(productResponsePage.getContent())
+                .pageNo(productResponsePage.getNumber())
+                .pageSize(productResponsePage.getSize())
+                .totalElement(productResponsePage.getTotalElements())
+                .totalPage(productResponsePage.getTotalPages())
+                .last(productResponsePage.isLast())
+                .build();
+        return ResponseEntity.ok(paginatedProductResponse);
+    }
+
 
     private Sort.Direction getSortDirection(String direction) {
         if (direction.equals("asc")) {

@@ -13,4 +13,6 @@ public interface ProductService {
     List<ProductResponse> findAll();
 
     Page<ProductResponse> findAllPageable(Pageable pageable);
+
+    Page<ProductResponse> findByNamePageable(String name, Pageable pageable);
 }
