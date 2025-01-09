@@ -1,6 +1,7 @@
 package com.fastcampus.zdecom.service;
 
 import com.fastcampus.zdecom.common.errors.BadRequestException;
+import com.fastcampus.zdecom.common.errors.ForbiddenAccessException;
 import com.fastcampus.zdecom.common.errors.ResourceNotFoundException;
 import com.fastcampus.zdecom.entity.Cart;
 import com.fastcampus.zdecom.entity.CartItem;
@@ -14,8 +15,12 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -63,22 +68,84 @@ public class CartServiceImpl implements CartService{
     }
 
     @Override
+    @Transactional
     public void updateCartItemQuantity(Long userId, Long productId, int quantity) {
+        Cart cart = cartRepository.findByUserId(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("Cart not found for user with id: " + userId));
+        Optional<CartItem> existingCartItemOpt = cartItemRepository.findByCartIdAndProductId(cart.getCartId(), productId);
+        if (existingCartItemOpt.isEmpty()) {
+            throw new ResourceNotFoundException("Product: " + productId + " is not yet added to cart");
+        }
 
+        CartItem item = existingCartItemOpt.get();
+        if (!item.getCartId().equals(cart.getCartId())) {
+            throw new ForbiddenAccessException("Cart item does not belong to user's cart");
+        }
+
+        if (quantity <= 0) {
+            cartItemRepository.deleteById(item.getCartItemId());
+        } else {
+            item.setQuantity(quantity);
+            cartItemRepository.save(item);
+        }
     }
 
     @Override
+    @Transactional
     public void removeItemFromCart(Long userId, Long cartItemId) {
+        Cart cart = cartRepository.findByUserId(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("Cart not found for user with id " + userId));
 
+        Optional<CartItem> existingItemOpt = cartItemRepository.findById(cartItemId);
+        if (existingItemOpt.isEmpty()) {
+            throw new ResourceNotFoundException("cart item not found");
+        }
+
+        CartItem item = existingItemOpt.get();
+        if (!item.getCartId().equals(cart.getCartId())) {
+            throw new ForbiddenAccessException("Cart item doesn't belong to user's cart");
+        }
+
+        cartItemRepository.deleteById(cartItemId);
     }
 
     @Override
+    @Transactional
     public void clearCart(Long userId) {
-
+        Cart cart = cartRepository.findByUserId(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("Can not found for user with id " + userId));
+        cartItemRepository.deleteAllByCartId(cart.getCartId());
     }
 
     @Override
     public List<CartItemResponse> getCartItems(Long userId) {
-        return List.of();
+        List<CartItem> cartItems = cartItemRepository.getUserCartItems(userId);
+        if (cartItems.isEmpty()) {
+            return Collections.emptyList(); // optinal, bebas experiment. for simplicity
+        }
+
+        List<Long> productIds = cartItems.stream()
+                .map(cartItem -> cartItem.getProductId())
+                .toList();
+
+        List<Product> products = productRepository.findAllById(productIds);
+
+        // pay attention to this map
+        // Map<Long, Product> productMap = products.stream()
+        //        .collect(Collectors.toMap(product -> product.getProductId(), product -> product));
+
+        Map<Long, Product> productMap = products.stream()
+                .collect(Collectors.toMap(Product::getProductId, Function.identity()));
+
+        return cartItems.stream()
+                .map(cartItem -> {
+                    Product product = productMap.get(cartItem.getProductId());
+                    if (product == null) {
+                        throw new ResourceNotFoundException("Product not found with id " + cartItem.getProductId());
+                    }
+
+                    return CartItemResponse.fromCartItemAndProduct(cartItem, product);
+                })
+                .toList();
     }
 }
