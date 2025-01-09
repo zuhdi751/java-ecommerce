@@ -1,18 +1,23 @@
 package com.fastcampus.zdecom.config.middleware;
 
-import com.fastcampus.zdecom.common.errors.BadRequestException;
-import com.fastcampus.zdecom.common.errors.ResourceNotFoundException;
-import com.fastcampus.zdecom.common.errors.RoleNotFoundException;
-import com.fastcampus.zdecom.common.errors.UserNotFoundException;
+import com.fastcampus.zdecom.common.errors.*;
 import com.fastcampus.zdecom.model.ErrorResponse;
+import io.jsonwebtoken.ExpiredJwtException;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.authentication.AccountStatusException;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.authentication.InsufficientAuthenticationException;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.bind.annotation.ResponseStatus;
 
+import javax.naming.AuthenticationException;
+import java.nio.file.AccessDeniedException;
+import java.security.SignatureException;
 import java.time.LocalDateTime;
 
 @ControllerAdvice
@@ -38,6 +43,59 @@ public class GenericExceptionHandler {
     public @ResponseBody ErrorResponse handleBadRequestException(HttpServletRequest req, BadRequestException ex) {
         return ErrorResponse.builder()
                 .code(HttpStatus.BAD_REQUEST.value())
+                .message(ex.getMessage())
+                .timestamp(LocalDateTime.now())
+                .build();
+    }
+
+    @ExceptionHandler(Exception.class)
+    @ResponseStatus(HttpStatus.INTERNAL_SERVER_ERROR)
+    public @ResponseBody ErrorResponse handleBadRequestException(HttpServletRequest req, HttpServletResponse resp, Exception ex) {
+        log.error("Error happen with status code: {}, error message: {}", HttpStatus.INTERNAL_SERVER_ERROR, ex.getMessage());
+
+        if (
+                ex instanceof BadCredentialsException ||
+                        ex instanceof AccountStatusException ||
+                        ex instanceof AccessDeniedException ||
+                        ex instanceof SignatureException ||
+                        ex instanceof ExpiredJwtException ||
+                        ex instanceof AuthenticationException ||
+                        ex instanceof InsufficientAuthenticationException
+        ) {
+            resp.setStatus(HttpServletResponse.SC_FORBIDDEN);
+            return ErrorResponse.builder()
+                    .code(HttpStatus.FORBIDDEN.value())
+                    .message(ex.getMessage())
+                    .timestamp(LocalDateTime.now())
+                    .build();
+        }
+
+        resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+        return ErrorResponse.builder()
+                .code(HttpStatus.INTERNAL_SERVER_ERROR.value())
+                .message(ex.getMessage())
+                .timestamp(LocalDateTime.now())
+                .build();
+    }
+
+    @ExceptionHandler(InvalidPasswordException.class)
+    @ResponseStatus(HttpStatus.UNAUTHORIZED)
+    public @ResponseBody ErrorResponse handleUnauthorizedException(HttpServletRequest request, Exception ex) {
+        return ErrorResponse.builder()
+                .code(HttpStatus.UNAUTHORIZED.value())
+                .message(ex.getMessage())
+                .timestamp(LocalDateTime.now())
+                .build();
+    }
+
+    @ExceptionHandler({
+            UsernameAlreadyExistException.class,
+            EmailAlreadyExistsException.class
+    })
+    @ResponseStatus(HttpStatus.CONFLICT)
+    public @ResponseBody ErrorResponse handleConflictException(HttpServletRequest request, Exception ex) {
+        return ErrorResponse.builder()
+                .code(HttpStatus.CONFLICT.value())
                 .message(ex.getMessage())
                 .timestamp(LocalDateTime.now())
                 .build();
