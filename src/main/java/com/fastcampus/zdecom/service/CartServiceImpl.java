@@ -45,6 +45,7 @@ public class CartServiceImpl implements CartService{
 
         Product product = productRepository.findById(productId)
                 .orElseThrow(() -> new ResourceNotFoundException("product not found with id: " + productId));
+        log.info("addItemToCart, product: {}", product);
 
         if (product.getUserId().equals(userId)) {
             throw new BadRequestException("Can not add your own product to cart");
