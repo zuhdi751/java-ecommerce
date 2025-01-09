@@ -1,4 +1,173 @@
 package com.fastcampus.zdecom.service;
 
-public class OrderServiceImpl {
+import com.fastcampus.zdecom.common.errors.ResourceNotFoundException;
+import com.fastcampus.zdecom.entity.*;
+import com.fastcampus.zdecom.model.CheckoutRequest;
+import com.fastcampus.zdecom.model.OrderItemResponse;
+import com.fastcampus.zdecom.model.OrderStatus;
+import com.fastcampus.zdecom.repository.*;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+
+@Service
+@RequiredArgsConstructor
+@Slf4j
+public class OrderServiceImpl implements OrderService {
+
+    private final OrderRepository orderRepository;
+    private final OrderItemRepository orderItemRepository;
+    private final CartItemRepository cartItemRepository;
+    private final UserAddressRepository userAddressRepository;
+    private final ProductRepository productRepository;
+
+    @Override
+    @Transactional
+    public Order checkout(CheckoutRequest checkoutRequest) {
+        List<CartItem> selectedCartItem = cartItemRepository.findAllById(checkoutRequest.getSelectedCartItemIds());
+        if (selectedCartItem.isEmpty()) {
+            throw new ResourceNotFoundException("No cartItem found for checkout");
+        }
+
+        UserAddress shippingAddress = userAddressRepository.findById(checkoutRequest.getUserAddressId())
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Shipping address not found with id: " + checkoutRequest.getUserAddressId()));
+
+        // for Inventory service
+        // for Inventory service end
+
+        Order newOrder = Order.builder()
+                .userId(checkoutRequest.getUserId())
+                .status(OrderStatus.PENDING)
+                .orderDate(LocalDateTime.now())
+                .totalAmount(BigDecimal.ZERO)
+                .taxFee(BigDecimal.ZERO)
+                .subtotal(BigDecimal.ZERO)
+                .shippingFee(BigDecimal.ZERO)
+                .build();
+        Order savedOrder = orderRepository.save(newOrder);
+
+        List<OrderItem> orderItems = selectedCartItem.stream()
+                .map(cartItem -> {
+                    return OrderItem.builder()
+                            .orderId(savedOrder.getOrderId())
+                            .productId(cartItem.getProductId())
+                            .quantity(cartItem.getQuantity())
+                            .price(cartItem.getPrice())
+                            .userAddressId(shippingAddress.getUserAddressId())
+                            .build();
+                })
+                .toList();
+        orderItemRepository.saveAll(orderItems);
+        cartItemRepository.deleteAll(selectedCartItem);
+
+         // Revision for accommodating shipping fee and tax
+        BigDecimal totalAmount = orderItems.stream()
+                .map(orderItem -> orderItem.getPrice().multiply(BigDecimal.valueOf(orderItem.getQuantity())))
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        // Revision for accommodating shipping fee and tax
+
+        // This is for payment service
+        // This is for payment service end
+
+        savedOrder.setTotalAmount(totalAmount);
+
+        return orderRepository.save(savedOrder);
+    }
+
+    @Override
+    public Optional<Order> findOrderById(Long orderId) {
+        return orderRepository.findById(orderId);
+    }
+
+    @Override
+    public List<Order> findOrdersByUserId(Long userId) {
+        return orderRepository.findByUserId(userId);
+    }
+
+    @Override
+    public List<Order> findOrdersByStatus(String status) {
+        return orderRepository.findByStatus(status);
+    }
+
+    @Override
+    public void cancelOrder(Long orderId) {
+        Order order = orderRepository.findById(orderId)
+                .orElseThrow(() -> new ResourceNotFoundException("Order not found with id: " + orderId));
+
+        if (!OrderStatus.PENDING.equals(order.getStatus())) {
+            throw new IllegalStateException("Only PENDING orders can be cancelled");
+        }
+
+        order.setStatus(OrderStatus.CANCELLED);
+        orderRepository.save(order);
+    }
+
+    @Override
+    public List<OrderItemResponse> findOrderItemsByOrderId(Long orderId) {
+        List<OrderItem> orderItems = orderItemRepository.findByOrderId(orderId);
+        if (orderItems.isEmpty()) {
+            return Collections.emptyList();
+        }
+
+        List<Long> productIds = orderItems.stream()
+                .map(orderItem -> orderItem.getProductId())
+                .toList();
+        List<Long> shippingAddressId = orderItems.stream()
+                .map(orderItem -> orderItem.getUserAddressId())
+                .toList();
+
+        // query the list of products and shipping address from the orders
+        List<Product> products = productRepository.findAllById(productIds);
+        List<UserAddress> shippingAddress = userAddressRepository.findAllById(shippingAddressId);
+
+        Map<Long, Product> productMap = products.stream()
+                .collect(Collectors.toMap(Product::getProductId, Function.identity()));
+        Map<Long, UserAddress> userAddressMap = shippingAddress.stream()
+                .collect(Collectors.toMap(UserAddress::getUserAddressId, Function.identity()));
+
+        return orderItems.stream()
+                .map(orderItem -> {
+                    Product product = productMap.get(orderItem.getProductId());
+                    UserAddress userAddress = userAddressMap.get(orderItem.getUserAddressId());
+
+                    if (product == null) {
+                        throw new ResourceNotFoundException("Product not found with id : " + orderItem.getProductId());
+                    }
+
+                    if (userAddress == null) {
+                        throw new ResourceNotFoundException(
+                                "UserAddress not found with id : " + orderItem.getUserAddressId());
+                    }
+
+                    return OrderItemResponse.fromOrderItemProductAndAddress(orderItem, product, userAddress);
+                })
+                .toList();
+    }
+
+    @Override
+    public void updateOrderStatus(Long orderId, OrderStatus newStatus) {
+        Order order = orderRepository.findById(orderId)
+                .orElseThrow(() -> new ResourceNotFoundException("Order not found with id: " + orderId));
+
+
+        order.setStatus(newStatus);
+        orderRepository.save(order);
+
+    }
+
+    @Override
+    public Double calculateOrderTotal(Long orderId) {
+        return orderItemRepository.calculateTotalOrder(orderId);
+    }
 }

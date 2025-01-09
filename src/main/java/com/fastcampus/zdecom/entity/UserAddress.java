@@ -45,7 +45,7 @@ public class UserAddress {
     private String country;
 
     @Column(name = "is_default", nullable = false)
-    private boolean isDefault;
+    private Boolean isDefault;
 
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
