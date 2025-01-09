@@ -29,6 +29,7 @@ public class JWTAuthenticationFilter extends OncePerRequestFilter {
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain) throws ServletException, IOException {
+
         final String authHeader = request.getHeader("Authorization");
 
         if (authHeader == null || !authHeader.startsWith("Bearer ")) {
@@ -48,7 +49,7 @@ public class JWTAuthenticationFilter extends OncePerRequestFilter {
                 final String userIdentifier = jwtService.getUsernameFromToken(jwt);
                 Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
 
-                if (userIdentifier != null && authentication != null) {
+                if (userIdentifier != null && authentication == null) {
                     UserDetails userDetails = userDetailsService.loadUserByUsername(userIdentifier);
                     UsernamePasswordAuthenticationToken authenticationToken = new UsernamePasswordAuthenticationToken(userDetails, null, userDetails.getAuthorities());
 

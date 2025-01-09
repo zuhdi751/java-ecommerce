@@ -33,7 +33,7 @@ public class UserController {
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<UserResponse> updateUser(
+    public ResponseEntity<UserResponse> updateUser (
             @PathVariable Long id,
             @RequestBody UserUpdateRequest updateRequest
     ) {

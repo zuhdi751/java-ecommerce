@@ -3,6 +3,7 @@ package com.fastcampus.zdecom.config;
 import com.fastcampus.zdecom.config.middleware.JWTAuthenticationFilter;
 import com.fastcampus.zdecom.entity.User;
 import lombok.AllArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.authentication.AuthenticationProvider;
@@ -21,6 +22,7 @@ import java.util.List;
 @Configuration
 @EnableWebSecurity
 @AllArgsConstructor
+@Slf4j
 public class ApiSecurityConfiguration {
 
     private final AuthenticationProvider authenticationProvider;
@@ -28,6 +30,7 @@ public class ApiSecurityConfiguration {
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+        log.info("securityFilterChain is running");
         return http
                 .csrf(AbstractHttpConfigurer::disable)
                 .authorizeHttpRequests(registry -> {
@@ -37,7 +40,7 @@ public class ApiSecurityConfiguration {
                 .sessionManagement(configurer -> {
                     configurer.sessionCreationPolicy(SessionCreationPolicy.STATELESS);
                 })
-                .authenticationProvider(authenticationProvider)
+                // .authenticationProvider(authenticationProvider) // better remove because the DaoAuthenticationProvider is already set globally via SecurityConfig
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
                 .exceptionHandling(configurer -> configurer.authenticationEntryPoint((request, response, authException) -> {
                     throw authException;
@@ -51,7 +54,7 @@ public class ApiSecurityConfiguration {
 
         configuration.setAllowedOrigins(List.of("http://localhost:7000"));
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE"));
-        configuration.setAllowedOrigins(List.of("Authorization", "Content-Type"));
+        configuration.setAllowedHeaders(List.of("Authorization", "Content-Type"));
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", configuration);

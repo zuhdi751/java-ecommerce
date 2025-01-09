@@ -13,11 +13,12 @@ public class SwaggerConfig {
     @Bean
     public OpenAPI customOpenApi() {
         return new OpenAPI()
-                .components(new Components().addSecuritySchemes("Bearer", new SecurityScheme().type(SecurityScheme.Type.HTTP).scheme("Bearer").bearerFormat("JWT")))
+                .components(new Components().addSecuritySchemes("Bearer",
+                        new SecurityScheme().type(SecurityScheme.Type.HTTP).scheme("Bearer").bearerFormat("JWT")))
                 .info(new Info()
                         .title("Ecommerce API")
                         .version("1.0")
-                        .description("Ecommerce application")
+                        .description("Modern ecommerce application for practice")
                 );
     }
 }

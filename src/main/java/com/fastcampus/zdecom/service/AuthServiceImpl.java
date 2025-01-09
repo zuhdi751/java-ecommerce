@@ -15,7 +15,7 @@ import org.springframework.stereotype.Service;
 @Slf4j
 public class AuthServiceImpl implements AuthService {
 
-    private AuthenticationManager authenticationManager;
+    private final AuthenticationManager authenticationManager;
 
     @Override
     public UserInfo authenticate(AuthRequest authRequest) {
@@ -27,7 +27,7 @@ public class AuthServiceImpl implements AuthService {
             UserInfo user = (UserInfo) authentication.getPrincipal();
             return user;
         } catch (Exception ex) {
-            throw new InvalidPasswordException("Invalid password exception");
+            throw new InvalidPasswordException("Invalid username or password");
         }
     }
 }
