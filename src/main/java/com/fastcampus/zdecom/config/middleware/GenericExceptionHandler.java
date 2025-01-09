@@ -100,4 +100,15 @@ public class GenericExceptionHandler {
                 .timestamp(LocalDateTime.now())
                 .build();
     }
+
+    // for unauthorized user of doing process
+    @ExceptionHandler(ForbiddenAccessException.class)
+    @ResponseStatus(HttpStatus.FORBIDDEN)
+    public @ResponseBody ErrorResponse handleForbiddenAccessException(HttpServletRequest request, ForbiddenAccessException ex) {
+        return ErrorResponse.builder()
+                .code(HttpStatus.FORBIDDEN.value())
+                .message(ex.getMessage())
+                .timestamp(LocalDateTime.now())
+                .build();
+    }
 }

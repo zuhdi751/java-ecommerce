@@ -24,6 +24,7 @@ public class AuthController {
     @PostMapping("/login")
     public ResponseEntity<AuthResponse> authenticate(@RequestBody AuthRequest authRequest) {
         UserInfo userInfo = authService.authenticate(authRequest);
+
         String token = jwtService.generateToken(userInfo);
         AuthResponse authResponse = AuthResponse.fromUserInfo(userInfo, token);
 
