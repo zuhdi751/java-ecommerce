@@ -3,6 +3,7 @@ package com.fastcampus.zdecom.controller;
 import com.fastcampus.zdecom.model.PaginatedProductResponse;
 import com.fastcampus.zdecom.model.ProductRequest;
 import com.fastcampus.zdecom.model.ProductResponse;
+import com.fastcampus.zdecom.model.UserInfo;
 import com.fastcampus.zdecom.service.ProductService;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import jakarta.validation.Valid;
@@ -12,6 +13,8 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.ArrayList;
@@ -27,6 +30,12 @@ public class ProductController {
 
     @PostMapping
     public ResponseEntity<ProductResponse> createProduct(@Valid @RequestBody ProductRequest request) {
+        // to give user information into product
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        UserInfo userInfo = (UserInfo) authentication.getPrincipal();
+
+        request.setUser(userInfo.getUser());
+
         ProductResponse productResponse = productService.create(request);
         return ResponseEntity.ok(productResponse);
     }

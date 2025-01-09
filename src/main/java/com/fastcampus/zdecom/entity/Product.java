@@ -39,6 +39,11 @@ public class Product {
     @Column(name = "weight", nullable = false)
     private BigDecimal weight;
 
+    // have to be the same exactly as in database
+    @Column(name = "user_id")
+    private Long userId;
+
+
     @CreationTimestamp
     @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt;

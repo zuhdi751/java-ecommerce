@@ -37,6 +37,7 @@ public class ProductServiceImpl implements ProductService{
                 .description(request.getDescription())
                 .price(request.getPrice())
                 .stockQuantity(request.getStockQuantity())
+                .userId(request.getUser().getUserId())
                 .weight(request.getWeight())
                 .build();
 

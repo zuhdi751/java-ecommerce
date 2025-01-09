@@ -1,5 +1,6 @@
 package com.fastcampus.zdecom.model;
 
+import com.fastcampus.zdecom.entity.User;
 import jakarta.validation.constraints.*;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -38,4 +39,7 @@ public class ProductRequest {
 
     @NotEmpty(message = "Harus ada satu kategori yang dipilih")
     private List<Long> categoryId;
+
+    // for product-user relation
+    private User user;
 }
