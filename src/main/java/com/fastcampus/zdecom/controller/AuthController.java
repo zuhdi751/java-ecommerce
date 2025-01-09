@@ -4,6 +4,7 @@ import com.fastcampus.zdecom.model.*;
 import com.fastcampus.zdecom.service.AuthService;
 import com.fastcampus.zdecom.service.JWTService;
 import com.fastcampus.zdecom.service.UserService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -22,7 +23,7 @@ public class AuthController {
     private final JWTService jwtService;
 
     @PostMapping("/login")
-    public ResponseEntity<AuthResponse> authenticate(@RequestBody AuthRequest authRequest) {
+    public ResponseEntity<AuthResponse> authenticate(@Valid @RequestBody AuthRequest authRequest) {
         UserInfo userInfo = authService.authenticate(authRequest);
 
         String token = jwtService.generateToken(userInfo);
@@ -32,7 +33,7 @@ public class AuthController {
     }
 
     @PostMapping("/register")
-    public ResponseEntity<UserResponse> register(@RequestBody UserRegisterRequest registerRequest) {
+    public ResponseEntity<UserResponse> register(@Valid @RequestBody UserRegisterRequest registerRequest) {
         UserResponse userResponse = userService.register(registerRequest);
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(userResponse);

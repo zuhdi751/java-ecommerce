@@ -6,6 +6,7 @@ import com.fastcampus.zdecom.model.UserResponse;
 import com.fastcampus.zdecom.model.UserUpdateRequest;
 import com.fastcampus.zdecom.service.UserService;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -35,7 +36,7 @@ public class UserController {
     @PutMapping("/{id}")
     public ResponseEntity<UserResponse> updateUser (
             @PathVariable Long id,
-            @RequestBody UserUpdateRequest updateRequest
+            @Valid @RequestBody UserUpdateRequest updateRequest
     ) {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         UserInfo userInfo = (UserInfo) authentication.getPrincipal();
