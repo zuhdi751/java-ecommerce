@@ -13,9 +13,9 @@ public interface UserAddressService {
 
     UserAddressResponse findById(Long id);
 
-    UserAddressResponse update(Long addressId, UserAddressRequest request);
+    UserAddressResponse update(Long userId, Long addressId, UserAddressRequest request);
 
-    void delete(long addressId);
+    void delete(Long userId, Long addressId);
 
     UserAddressResponse setDefaultAddress(Long userId, Long addressId);
 }

@@ -66,7 +66,7 @@ public class UserAddressServiceImpl implements UserAddressService {
 
     @Override
     @Transactional
-    public UserAddressResponse update(Long addressId, UserAddressRequest request) {
+    public UserAddressResponse update(Long userId, Long addressId, UserAddressRequest request) {
         UserAddress existingAddress = userAddressRepository.findById(addressId)
                 .orElseThrow(() -> new ResourceNotFoundException("Address not found with id: " + addressId));
 
@@ -96,7 +96,7 @@ public class UserAddressServiceImpl implements UserAddressService {
     }
 
     @Override
-    public void delete(long addressId) {
+    public void delete(Long userId, Long addressId) {
         UserAddress existingAddress = userAddressRepository.findById(addressId)
                 .orElseThrow(() -> new ResourceNotFoundException("Address not found with id: " + addressId));
 
