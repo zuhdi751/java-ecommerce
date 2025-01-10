@@ -10,9 +10,9 @@ import java.util.Optional;
 
 public interface UserAddressRepository extends JpaRepository<UserAddress, Long> {
 
-    List<UserAddressRepository> findByUserId(Long userId);
+    List<UserAddress> findByUserId(Long userId);
 
-    Optional<UserAddressRepository> findByUserIdAndIsDefaultTrue(Long userId);
+    Optional<UserAddress> findByUserIdAndIsDefaultTrue(Long userId);
 
     @Modifying
     @Query(value = """
