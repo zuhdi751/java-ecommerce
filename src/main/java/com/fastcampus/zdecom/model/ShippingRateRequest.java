@@ -1,5 +1,6 @@
 package com.fastcampus.zdecom.model;
 
+import com.fastcampus.zdecom.entity.UserAddress;
 import com.fasterxml.jackson.databind.PropertyNamingStrategies;
 import com.fasterxml.jackson.databind.annotation.JsonNaming;
 import lombok.AllArgsConstructor;
@@ -27,5 +28,14 @@ public class ShippingRateRequest {
         private String city;
         private String state;
         private String postalCode;
+    }
+
+    public static Address fromUserAddress(UserAddress userAddress) {
+        return Address.builder()
+                .streetAddress(userAddress.getStreetAddress())
+                .city(userAddress.getCity())
+                .state(userAddress.getState())
+                .postalCode(userAddress.getPostalCode())
+                .build();
     }
 }
