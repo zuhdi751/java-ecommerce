@@ -3,6 +3,7 @@ package com.fastcampus.zdecom.config;
 import com.fastcampus.zdecom.config.middleware.JWTAuthenticationFilter;
 import com.fastcampus.zdecom.entity.User;
 import lombok.AllArgsConstructor;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -21,16 +22,18 @@ import java.util.List;
 
 @Configuration
 @EnableWebSecurity
-@AllArgsConstructor
 @Slf4j
 public class ApiSecurityConfiguration {
 
-    private final AuthenticationProvider authenticationProvider;
-    private final JWTAuthenticationFilter jwtAuthenticationFilter;
+    // private final AuthenticationProvider authenticationProvider;
+    private JWTAuthenticationFilter jwtAuthenticationFilter;
+
+    public ApiSecurityConfiguration(JWTAuthenticationFilter jwtAuthenticationFilter) {
+        this.jwtAuthenticationFilter = jwtAuthenticationFilter;
+    }
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
-        log.info("securityFilterChain is running");
         return http
                 .csrf(AbstractHttpConfigurer::disable)
                 .authorizeHttpRequests(registry -> {

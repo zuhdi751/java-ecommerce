@@ -7,6 +7,7 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.AllArgsConstructor;
+import lombok.RequiredArgsConstructor;
 import org.springframework.security.authentication.InsufficientAuthenticationException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
@@ -20,12 +21,17 @@ import org.springframework.web.servlet.HandlerExceptionResolver;
 import java.io.IOException;
 
 @Component
-@AllArgsConstructor
 public class JWTAuthenticationFilter extends OncePerRequestFilter {
 
-    private final UserDetailsImpl userDetailsService;
-    private final JWTService jwtService;
-    private final HandlerExceptionResolver handlerExceptionResolver;
+    private UserDetailsImpl userDetailsService;
+    private JWTService jwtService;
+    private HandlerExceptionResolver handlerExceptionResolver;
+
+    public JWTAuthenticationFilter(UserDetailsImpl userDetailsService, JWTService jwtService, HandlerExceptionResolver handlerExceptionResolver) {
+        this.userDetailsService = userDetailsService;
+        this.jwtService = jwtService;
+        this.handlerExceptionResolver = handlerExceptionResolver;
+    }
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain) throws ServletException, IOException {
