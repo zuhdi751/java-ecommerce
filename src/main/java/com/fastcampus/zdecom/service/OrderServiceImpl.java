@@ -2,9 +2,7 @@ package com.fastcampus.zdecom.service;
 
 import com.fastcampus.zdecom.common.errors.ResourceNotFoundException;
 import com.fastcampus.zdecom.entity.*;
-import com.fastcampus.zdecom.model.CheckoutRequest;
-import com.fastcampus.zdecom.model.OrderItemResponse;
-import com.fastcampus.zdecom.model.OrderStatus;
+import com.fastcampus.zdecom.model.*;
 import com.fastcampus.zdecom.repository.*;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -30,6 +28,10 @@ public class OrderServiceImpl implements OrderService {
     private final CartItemRepository cartItemRepository;
     private final UserAddressRepository userAddressRepository;
     private final ProductRepository productRepository;
+
+    private final ShippingService shippingService;
+
+    private final BigDecimal TAX_RATE = BigDecimal.valueOf(0.03);
 
     @Override
     @Transactional
@@ -72,10 +74,52 @@ public class OrderServiceImpl implements OrderService {
         cartItemRepository.deleteAll(selectedCartItem);
 
          // Revision for accommodating shipping fee and tax
-        BigDecimal totalAmount = orderItems.stream()
+       // BigDecimal totalAmount = orderItems.stream()
+       //         .map(orderItem -> orderItem.getPrice().multiply(BigDecimal.valueOf(orderItem.getQuantity())))
+       //         .reduce(BigDecimal.ZERO, BigDecimal::add);
+        // Revision for accommodating shipping fee and tax
+
+        // SHIPPING fee and Tax
+        BigDecimal subTotal = orderItems.stream()
                 .map(orderItem -> orderItem.getPrice().multiply(BigDecimal.valueOf(orderItem.getQuantity())))
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
-        // Revision for accommodating shipping fee and tax
+
+        BigDecimal shippingFee = orderItems.stream()
+                .map(orderItem -> {
+                    Optional<Product> product = productRepository.findById(orderItem.getProductId());
+                    if (product.isEmpty()) {
+                        return BigDecimal.ZERO;
+                    }
+
+                    Optional<UserAddress> sellerAddress = userAddressRepository
+                            .findByUserIdAndIsDefaultTrue(product.get().getUserId());
+                    if (sellerAddress.isEmpty()) {
+                        return BigDecimal.ZERO;
+                    }
+
+                    BigDecimal totalWeight = product.get().getWeight()
+                            .multiply(BigDecimal.valueOf(orderItem.getQuantity()));
+
+                    // calculate shipping rate
+                    ShippingRateRequest rateRequest = ShippingRateRequest.builder()
+                            .totalWeightInGrams(totalWeight)
+                            .fromAddress(ShippingRateRequest.fromUserAddress(sellerAddress.get()))
+                            .toAddress(ShippingRateRequest.fromUserAddress(shippingAddress))
+                            .build();
+
+                    ShippingRateResponse rateResponse = shippingService.calculateShippingRate(rateRequest);
+
+                    return rateResponse.getShippingFee();
+                })
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        BigDecimal taxFee = subTotal.multiply(TAX_RATE);
+        BigDecimal totalAmount = subTotal.add(taxFee).add(shippingFee);
+
+        savedOrder.setSubtotal(subTotal);
+        savedOrder.setShippingFee(shippingFee);
+        savedOrder.setTaxFee(taxFee);
+        // SHIPPING fee and Tax end
 
         // This is for payment service
         // This is for payment service end
