@@ -70,6 +70,10 @@ public class UserAddressServiceImpl implements UserAddressService {
         UserAddress existingAddress = userAddressRepository.findById(addressId)
                 .orElseThrow(() -> new ResourceNotFoundException("Address not found with id: " + addressId));
 
+        if (!existingAddress.getUserId().equals(userId)) {
+            throw new ForbiddenAccessException("Address does not belong to this user");
+        }
+
         UserAddress updateAddress = UserAddress.builder()
                 .userAddressId(existingAddress.getUserAddressId())
                 .addressName(request.getAddressName())
@@ -99,6 +103,10 @@ public class UserAddressServiceImpl implements UserAddressService {
     public void delete(Long userId, Long addressId) {
         UserAddress existingAddress = userAddressRepository.findById(addressId)
                 .orElseThrow(() -> new ResourceNotFoundException("Address not found with id: " + addressId));
+
+        if (!existingAddress.getUserId().equals(userId)) {
+            throw new ForbiddenAccessException("Address does not belong to this user");
+        }
 
         userAddressRepository.delete(existingAddress);
 
