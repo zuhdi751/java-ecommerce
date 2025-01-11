@@ -21,7 +21,7 @@ import java.util.Map;
 @Service
 @RequiredArgsConstructor
 @Slf4j
-public class PaymentServiceImpl implements PaymentService {
+public class PaymentServiceXenditImpl implements PaymentService {
 
     private final UserRepository userRepository;
     private final OrderRepository orderRepository;
@@ -95,8 +95,10 @@ public class PaymentServiceImpl implements PaymentService {
                 break;
             case "FAILED":
                 order.setStatus(OrderStatus.PAYMENT_FAILED);
+                break;
             case "PENDING":
                 order.setStatus(OrderStatus.PENDING);
+                break;
             default:
         }
 

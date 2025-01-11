@@ -32,6 +32,7 @@ public class ShippingServiceMockingImpl  implements ShippingService {
 
     @Override
     public ShippingRateResponse calculateShippingRate(ShippingRateRequest request) {
+
         // shipping_fee = base_rate + (weight * rate_per_kg)
         BigDecimal shippingFee = BASE_RATE.add(request.getTotalWeightInGrams().divide(BigDecimal.valueOf(1000)).multiply(RATE_PER_KG)).setScale(2, RoundingMode.HALF_UP);
         String estimatedDeliveryTime = "3 - 5 Hari kerja";

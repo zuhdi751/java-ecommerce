@@ -104,15 +104,15 @@ public class OrderServiceImpl implements OrderService {
                             .multiply(BigDecimal.valueOf(orderItem.getQuantity()));
 
                     // calculate shipping rate
-                    ShippingRateRequest rateRequest = ShippingRateRequest.builder()
+                    ShippingRateRequest shippingRateRequest = ShippingRateRequest.builder()
                             .totalWeightInGrams(totalWeight)
                             .fromAddress(ShippingRateRequest.fromUserAddress(sellerAddress.get()))
                             .toAddress(ShippingRateRequest.fromUserAddress(shippingAddress))
                             .build();
 
-                    ShippingRateResponse rateResponse = shippingService.calculateShippingRate(rateRequest);
+                    ShippingRateResponse shippingRateResponse = shippingService.calculateShippingRate(shippingRateRequest);
 
-                    return rateResponse.getShippingFee();
+                    return shippingRateResponse.getShippingFee();
                 })
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
@@ -123,6 +123,8 @@ public class OrderServiceImpl implements OrderService {
         savedOrder.setShippingFee(shippingFee);
         savedOrder.setTaxFee(taxFee);
         savedOrder.setTotalAmount(totalAmount);
+
+        orderRepository.save(savedOrder);
         // SHIPPING fee and Tax end
 
         // This is for payment service
@@ -135,6 +137,7 @@ public class OrderServiceImpl implements OrderService {
             paymentUrl = paymentResponse.getXenditPaymentUrl();
 
             orderRepository.save(savedOrder);
+
         } catch (Exception e) {
             log.error("Payment creation for order: " + savedOrder.getOrderId() + " is failed. Reason is: " + e);
             savedOrder.setStatus(OrderStatus.PAYMENT_FAILED);
