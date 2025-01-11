@@ -29,9 +29,8 @@ public class OrderController {
         UserInfo userInfo = (UserInfo) authentication.getPrincipal();
 
         request.setUserId(userInfo.getUser().getUserId());
-        Order order = orderService.checkout(request);
+        OrderResponse orderResponse = orderService.checkout(request);
 
-        OrderResponse orderResponse = OrderResponse.fromOrder(order);
         return ResponseEntity.ok(orderResponse);
     }
 

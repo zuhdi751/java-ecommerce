@@ -35,7 +35,7 @@ public class OrderServiceImpl implements OrderService {
 
     @Override
     @Transactional
-    public Order checkout(CheckoutRequest checkoutRequest) {
+    public OrderResponse checkout(CheckoutRequest checkoutRequest) {
         List<CartItem> selectedCartItem = cartItemRepository.findAllById(checkoutRequest.getSelectedCartItemIds());
         if (selectedCartItem.isEmpty()) {
             throw new ResourceNotFoundException("No cartItem found for checkout");
@@ -126,7 +126,9 @@ public class OrderServiceImpl implements OrderService {
 
         savedOrder.setTotalAmount(totalAmount);
 
-        return orderRepository.save(savedOrder);
+        OrderResponse response = OrderResponse.fromOrder(savedOrder);
+
+        return response;
     }
 
     @Override
