@@ -50,11 +50,6 @@ public class CartServiceImpl implements CartService{
         Product productAfterLock = productRepository.findByIdWithPessimisticLock(productId)
                 .orElseThrow(() -> new ResourceNotFoundException("product with id " + productId + " is not found"));
 
-        Map<Long, Integer> productQuantities = productAfterLock.stream()
-                .collect(Collectors.toMap(productAfterLock::getProductId, productAfterLock::getQuantity));
-        if (!inventoryService.checkAndLockInventory(productQuantities)) {
-            throw new InventoryException("Insufficient inventory for one or more products");
-        }
 
         log.info("addItemToCart, product: {}", productAfterLock);
 
