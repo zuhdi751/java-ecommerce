@@ -1,5 +1,6 @@
 package com.fastcampus.zdecom.service;
 
+import com.fastcampus.zdecom.common.OrderStateTransition;
 import com.fastcampus.zdecom.common.errors.ResourceNotFoundException;
 import com.fastcampus.zdecom.entity.Order;
 import com.fastcampus.zdecom.entity.OrderItem;
@@ -47,6 +48,11 @@ public class ShippingServiceMockingImpl  implements ShippingService {
 
         Order order = orderRepository.findById(request.getOrderId())
                 .orElseThrow(() -> new ResourceNotFoundException("Order not found with id: " + request.getOrderId()));
+
+        // validation for shiiping order
+        if (!OrderStateTransition.isValidTransition(order.getStatus(), OrderStatus.SHIPPED)) {
+            throw new IllegalStateException("Invalid order status transition from: " + order.getStatus() + " into SHIPPED");
+        }
 
         order.setStatus(OrderStatus.SHIPPED);
         order.setAwbNumber(awbNumber);
