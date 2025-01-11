@@ -1,5 +1,7 @@
 package com.fastcampus.zdecom.service;
 
+import com.xendit.exception.XenditException;
+import com.xendit.model.Invoice;
 import com.fastcampus.zdecom.common.errors.ResourceNotFoundException;
 import com.fastcampus.zdecom.entity.*;
 import com.fastcampus.zdecom.model.*;
@@ -175,6 +177,11 @@ public class OrderServiceImpl implements OrderService {
 
         order.setStatus(OrderStatus.CANCELLED);
         orderRepository.save(order);
+
+        // additional validation for Xendit payment
+        if (order.getStatus().equals(OrderStatus.CANCELLED)) {
+            cancelXenditInvoice(order);
+        }
     }
 
     @Override
@@ -228,10 +235,27 @@ public class OrderServiceImpl implements OrderService {
         order.setStatus(newStatus);
         orderRepository.save(order);
 
+        // additional validation for Xendit payment
+        if (newStatus.equals(OrderStatus.CANCELLED)) {
+            cancelXenditInvoice(order);
+        }
+
     }
 
     @Override
     public Double calculateOrderTotal(Long orderId) {
         return orderItemRepository.calculateTotalOrder(orderId);
+    }
+
+    private void cancelXenditInvoice(Order order) {
+        try {
+            Invoice invoice = Invoice.expire(order.getXenditInvoiceId());
+
+            order.setXenditPaymentStatus(invoice.getStatus());
+            orderRepository.save(order);
+        } catch (XenditException e) {
+            log.error("Error while request invoice cancellation for order with xendit id: " + order.getXenditInvoiceId());
+            // throw new RuntimeException(e);
+        }
     }
 }
