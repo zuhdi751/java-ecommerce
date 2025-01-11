@@ -27,6 +27,12 @@ public class OrderResponse {
     private OrderStatus status;
     private LocalDateTime orderDate;
 
+    // for xendit payment
+    private String xenditInvoiceId;
+    private String xenditPaymentStatus;
+    private String xenditPaymentMethod;
+    private String paymentUrl;
+
     public static OrderResponse fromOrder(Order order) {
         return OrderResponse.builder()
                 .orderId(order.getOrderId())
@@ -37,6 +43,9 @@ public class OrderResponse {
                 .totalAmount(order.getTotalAmount())
                 .status(order.getStatus())
                 .orderDate(order.getOrderDate())
+                .xenditInvoiceId(order.getXenditInvoiceId())
+                .xenditPaymentStatus(order.getXenditPaymentStatus())
+                .xenditPaymentMethod(order.getXenditPaymentMethod())
                 .build();
     }
 }
