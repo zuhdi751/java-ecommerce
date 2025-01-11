@@ -47,6 +47,10 @@ public class Order {
     @Column(name = "order_date", nullable = false)
     private LocalDateTime orderDate;
 
+    // add awbNumber to process order (resi number)
+    @Column(name = "awb_number")
+    private String awbNumber;
+
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
