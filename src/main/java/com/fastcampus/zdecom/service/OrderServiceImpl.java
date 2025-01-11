@@ -30,6 +30,7 @@ public class OrderServiceImpl implements OrderService {
     private final ProductRepository productRepository;
 
     private final ShippingService shippingService;
+    private final PaymentService paymentService;
 
     private final BigDecimal TAX_RATE = BigDecimal.valueOf(0.03);
 
@@ -119,14 +120,31 @@ public class OrderServiceImpl implements OrderService {
         savedOrder.setSubtotal(subTotal);
         savedOrder.setShippingFee(shippingFee);
         savedOrder.setTaxFee(taxFee);
+        savedOrder.setTotalAmount(totalAmount);
         // SHIPPING fee and Tax end
 
         // This is for payment service
+        String paymentUrl;
+
+        try {
+            PaymentResponse paymentResponse = paymentService.create(savedOrder);
+            savedOrder.setXenditInvoiceId(paymentResponse.getXenditInvoiceId());
+            savedOrder.setXenditPaymentStatus(paymentResponse.getXenditInvoiceStatus());
+            paymentUrl = paymentResponse.getXenditPaymentUrl();
+
+            orderRepository.save(savedOrder);
+        } catch (Exception e) {
+            log.error("Payment creation for order: " + savedOrder.getOrderId() + " is failed. Reason is: " + e);
+            savedOrder.setStatus(OrderStatus.PAYMENT_FAILED);
+
+            orderRepository.save(savedOrder);
+            return OrderResponse.fromOrder(savedOrder);
+        }
         // This is for payment service end
 
-        savedOrder.setTotalAmount(totalAmount);
 
         OrderResponse response = OrderResponse.fromOrder(savedOrder);
+        response.setPaymentUrl(paymentUrl);
 
         return response;
     }
