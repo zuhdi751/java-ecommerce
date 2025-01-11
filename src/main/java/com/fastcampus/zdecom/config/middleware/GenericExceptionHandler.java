@@ -34,7 +34,7 @@ public class GenericExceptionHandler {
             RoleNotFoundException.class
     })
     @ResponseStatus(HttpStatus.NOT_FOUND)
-    public @ResponseBody ErrorResponse handleResourceNotFoundException(HttpServletRequest req, ResourceNotFoundException ex) {
+    public @ResponseBody ErrorResponse handleResourceNotFoundException(HttpServletRequest req, Exception ex) {
         return ErrorResponse.builder()
                 .code(HttpStatus.NOT_FOUND.value())
                 .message(ex.getMessage())
@@ -47,7 +47,7 @@ public class GenericExceptionHandler {
             InventoryException.class
     })
     @ResponseStatus(HttpStatus.BAD_REQUEST)
-    public @ResponseBody ErrorResponse handleBadRequestException(HttpServletRequest req, BadRequestException ex) {
+    public @ResponseBody ErrorResponse handleBadRequestException(HttpServletRequest req, Exception ex) {
         return ErrorResponse.builder()
                 .code(HttpStatus.BAD_REQUEST.value())
                 .message(ex.getMessage())

@@ -2,6 +2,7 @@ package com.fastcampus.zdecom.service;
 
 import com.fastcampus.zdecom.common.errors.BadRequestException;
 import com.fastcampus.zdecom.common.errors.ForbiddenAccessException;
+import com.fastcampus.zdecom.common.errors.InventoryException;
 import com.fastcampus.zdecom.common.errors.ResourceNotFoundException;
 import com.fastcampus.zdecom.entity.Cart;
 import com.fastcampus.zdecom.entity.CartItem;
@@ -30,6 +31,7 @@ public class CartServiceImpl implements CartService{
     private final CartRepository cartRepository;
     private final CartItemRepository cartItemRepository;
     private final ProductRepository productRepository;
+    private final InventoryService inventoryService;
 
 
     @Override
@@ -43,11 +45,20 @@ public class CartServiceImpl implements CartService{
                     return cartRepository.save(newCart);
                 });
 
-        Product product = productRepository.findById(productId)
-                .orElseThrow(() -> new ResourceNotFoundException("product not found with id: " + productId));
-        log.info("addItemToCart, product: {}", product);
+        // Product product = productRepository.findById(productId)
+        //         .orElseThrow(() -> new ResourceNotFoundException("product not found with id: " + productId));
+        Product productAfterLock = productRepository.findByIdWithPessimisticLock(productId)
+                .orElseThrow(() -> new ResourceNotFoundException("product with id " + productId + " is not found"));
 
-        if (product.getUserId().equals(userId)) {
+        Map<Long, Integer> productQuantities = productAfterLock.stream()
+                .collect(Collectors.toMap(productAfterLock::getProductId, productAfterLock::getQuantity));
+        if (!inventoryService.checkAndLockInventory(productQuantities)) {
+            throw new InventoryException("Insufficient inventory for one or more products");
+        }
+
+        log.info("addItemToCart, product: {}", productAfterLock);
+
+        if (productAfterLock.getUserId().equals(userId)) {
             throw new BadRequestException("Can not add your own product to cart");
         }
 
@@ -62,7 +73,7 @@ public class CartServiceImpl implements CartService{
                     .cartId(cart.getCartId())
                     .productId(productId)
                     .quantity(quantity)
-                    .price(product.getPrice())
+                    .price(productAfterLock.getPrice())
                     .build();
             cartItemRepository.save(newItem);
         }

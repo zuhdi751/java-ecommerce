@@ -1,5 +1,6 @@
 package com.fastcampus.zdecom.service;
 
+import com.fastcampus.zdecom.common.errors.InventoryException;
 import com.xendit.exception.XenditException;
 import com.xendit.model.Invoice;
 import com.fastcampus.zdecom.common.errors.ResourceNotFoundException;
@@ -33,14 +34,15 @@ public class OrderServiceImpl implements OrderService {
 
     private final ShippingService shippingService;
     private final PaymentService paymentService;
+    private final InventoryService inventoryService;
 
     private final BigDecimal TAX_RATE = BigDecimal.valueOf(0.03);
 
     @Override
     @Transactional
     public OrderResponse checkout(CheckoutRequest checkoutRequest) {
-        List<CartItem> selectedCartItem = cartItemRepository.findAllById(checkoutRequest.getSelectedCartItemIds());
-        if (selectedCartItem.isEmpty()) {
+        List<CartItem> selectedCartItems = cartItemRepository.findAllById(checkoutRequest.getSelectedCartItemIds());
+        if (selectedCartItems.isEmpty()) {
             throw new ResourceNotFoundException("No cartItem found for checkout");
         }
 
@@ -49,6 +51,11 @@ public class OrderServiceImpl implements OrderService {
                         "Shipping address not found with id: " + checkoutRequest.getUserAddressId()));
 
         // for Inventory service
+        Map<Long, Integer> productQuantities = selectedCartItems.stream()
+                .collect(Collectors.toMap(CartItem::getProductId, CartItem::getQuantity));
+        if (!inventoryService.checkAndLockInventory(productQuantities)) {
+            throw new InventoryException("Insufficient inventory for one or more products");
+        }
         // for Inventory service end
 
         Order newOrder = Order.builder()
@@ -62,7 +69,7 @@ public class OrderServiceImpl implements OrderService {
                 .build();
         Order savedOrder = orderRepository.save(newOrder);
 
-        List<OrderItem> orderItems = selectedCartItem.stream()
+        List<OrderItem> orderItems = selectedCartItems.stream()
                 .map(cartItem -> {
                     return OrderItem.builder()
                             .orderId(savedOrder.getOrderId())
@@ -74,7 +81,7 @@ public class OrderServiceImpl implements OrderService {
                 })
                 .toList();
         orderItemRepository.saveAll(orderItems);
-        cartItemRepository.deleteAll(selectedCartItem);
+        cartItemRepository.deleteAll(selectedCartItems);
 
          // Revision for accommodating shipping fee and tax
        // BigDecimal totalAmount = orderItems.stream()
@@ -138,6 +145,9 @@ public class OrderServiceImpl implements OrderService {
 
             orderRepository.save(savedOrder);
 
+        //     INVENTORY
+            inventoryService.decreaseQuantity(productQuantities);
+
         } catch (Exception e) {
             log.error("Payment creation for order: " + savedOrder.getOrderId() + " is failed. Reason is: " + e);
             savedOrder.setStatus(OrderStatus.PAYMENT_FAILED);
@@ -178,12 +188,20 @@ public class OrderServiceImpl implements OrderService {
             throw new IllegalStateException("Only PENDING orders can be cancelled");
         }
 
+        // INVENTORY---validation
+        List<OrderItem> orderItems = orderItemRepository.findByOrderId(orderId);
+        Map<Long, Integer> productQuantities = orderItems.stream()
+                .collect(Collectors.toMap(OrderItem::getProductId, OrderItem::getQuantity));
+
         order.setStatus(OrderStatus.CANCELLED);
         orderRepository.save(order);
 
         // additional validation for Xendit payment
         if (order.getStatus().equals(OrderStatus.CANCELLED)) {
             cancelXenditInvoice(order);
+
+            // INVENTORY--- increase quantity after cancelOrder
+            inventoryService.increaseQuantity(productQuantities);
         }
     }
 
@@ -241,6 +259,13 @@ public class OrderServiceImpl implements OrderService {
         // additional validation for Xendit payment
         if (newStatus.equals(OrderStatus.CANCELLED)) {
             cancelXenditInvoice(order);
+
+            // INVENTORY---validation
+            List<OrderItem> orderItems = orderItemRepository.findByOrderId(orderId);
+            Map<Long, Integer> productQuantities = orderItems.stream()
+                    .collect(Collectors.toMap(OrderItem::getProductId, OrderItem::getQuantity));
+
+            inventoryService.increaseQuantity(productQuantities);
         }
 
     }
