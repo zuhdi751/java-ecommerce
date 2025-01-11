@@ -3,6 +3,7 @@ package com.fastcampus.zdecom.service;
 import com.fastcampus.zdecom.common.errors.ResourceNotFoundException;
 import com.fastcampus.zdecom.entity.Order;
 import com.fastcampus.zdecom.entity.User;
+import com.fastcampus.zdecom.model.OrderStatus;
 import com.fastcampus.zdecom.model.PaymentNotification;
 import com.fastcampus.zdecom.model.PaymentResponse;
 import com.fastcampus.zdecom.repository.OrderRepository;
@@ -81,6 +82,29 @@ public class PaymentServiceImpl implements PaymentService {
         String invoiceId = paymentNotification.getId();
         String status = paymentNotification.getStatus();
 
+        Order order = orderRepository.findByXenditInvoiceId(invoiceId)
+                .orElseThrow(() -> new ResourceNotFoundException("Order not found for xendit with invoiceId: " + invoiceId));
+
+        order.setXenditPaymentStatus(status);
+        switch (status) {
+            case "PAID":
+                order.setStatus(OrderStatus.PAID);
+                break;
+            case "EXPIRED":
+                order.setStatus(OrderStatus.CANCELLED);
+                break;
+            case "FAILED":
+                order.setStatus(OrderStatus.PAYMENT_FAILED);
+            case "PENDING":
+                order.setStatus(OrderStatus.PENDING);
+            default:
+        }
+
+        if (paymentNotification.getPaymentMethod() != null) {
+            order.setXenditPaymentMethod(paymentNotification.getPaymentMethod());
+        }
+
+        orderRepository.save(order);
     }
 
 }
