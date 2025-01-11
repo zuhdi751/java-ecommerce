@@ -34,7 +34,7 @@ public class ApiSecurityConfiguration {
         return http
                 .csrf(AbstractHttpConfigurer::disable)
                 .authorizeHttpRequests(registry -> {
-                    registry.requestMatchers("/auth/**", "/api-docs/**", "/swagger-ui/**", "/webhook").permitAll()
+                    registry.requestMatchers("/auth/**", "/api-docs/**", "/swagger-ui/**", "/webhook/xendit").permitAll()
                             .anyRequest().authenticated();
                 })
                 .sessionManagement(configurer -> {
